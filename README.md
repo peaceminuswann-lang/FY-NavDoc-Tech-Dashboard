@@ -9,6 +9,7 @@ A web application for analyzing flight fuel data for Firefly Airlines.
 - Interactive charts and tables
 - Payment dashboard with contract expiry status, progress, and remarks tracking
 - Admin panel for uploading CSV/XLSX data
+- Phongle Standby dashboard with per-phone 15 GB roaming quotas, monthly reset on the 15th, and fleet usage/attention summaries
 - Responsive design for mobile and desktop
 
 ## Deployment on GitHub Pages
@@ -64,8 +65,9 @@ service cloud.firestore {
 ## Usage
 
 - Visit the main page to view data
-- Click "Admin Login" to upload new data
-- Username: FYFOTD
+- Click "Admin Login" in the dashboard sidebar to sign in. After login, the sidebar shows your username and opens a simple profile page with your sign-in time and a logout button. The current login still accepts only the configured admin account; adding separate accounts requires backend authentication. The Fuel and Delay Analysis pages have separate add-data buttons that open the shared uploader.
+- Fuel and Delay records are uploaded together as flight data and used by both analyses. The current shared login does not identify individual users or provide a reliable change history; individual accounts and audit logging require backend authentication and a persistent audit log.
+- Username: FYFOFO
 - Password: firefly@123
 
 ## Gmail Email Reminders

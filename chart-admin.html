@@ -250,9 +250,8 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
     <script>
-        // Admin credentials (hardcoded for demo)
-        const ADMIN_USERNAME = 'admin';
-        const ADMIN_PASSWORD = 'admin123';
+        const ADMIN_USERNAME = 'FYFOFO';
+        const ADMIN_PASSWORD = 'firefly@123';
 
         function handleLogin() {
             const username = document.getElementById('username').value;
@@ -261,6 +260,8 @@
             if (username === ADMIN_USERNAME && password === ADMIN_PASSWORD) {
                 // Login successful
                 sessionStorage.setItem('adminLoggedIn', 'true');
+                sessionStorage.setItem('adminUsername', username);
+                sessionStorage.setItem('adminLoginTime', new Date().getTime());
                 showLoginSection(false);
                 loadAdminData();
                 showNotification('Login successful!', 'success');
@@ -273,6 +274,8 @@
         function logout() {
             if (confirm('Are you sure you want to logout?')) {
                 sessionStorage.removeItem('adminLoggedIn');
+                sessionStorage.removeItem('adminUsername');
+                sessionStorage.removeItem('adminLoginTime');
                 document.getElementById('loginForm').reset();
                 showLoginSection(true);
                 showNotification('Logged out successfully', 'info');

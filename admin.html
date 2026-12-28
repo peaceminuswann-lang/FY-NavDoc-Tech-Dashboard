@@ -285,6 +285,7 @@
         <i class="fas fa-cloud-upload-alt upload-icon"></i>
         <h2 class="mb-4">Admin Data Upload</h2>
         <p class="text-muted mb-4">Upload separate CSV files for each fleet type</p>
+        <div class="alert alert-info text-start" id="uploadContext" style="display: none;" role="status"></div>
         <div id="uploadForm">
             <div class="row g-3">
                 <div class="col-md-6">
@@ -388,7 +389,7 @@
     </div>
 
     <script>
-        const ADMIN_USERNAME = 'FYFOTD';
+        const ADMIN_USERNAME = 'FYFOFO';
         const ADMIN_PASSWORD = 'firefly@123';
 
         window.firebaseConfigured = false;
@@ -399,6 +400,7 @@
             console.log('Check login - adminLoggedIn:', isLoggedIn);
             
             if (isLoggedIn) {
+                loadUploadContext();
                 // Ensure upload form is visible
                 const uploadForm = document.getElementById('uploadForm');
                 if (uploadForm) {
@@ -419,8 +421,22 @@
             }
         }
 
+        function loadUploadContext() {
+            const params = new URLSearchParams(window.location.search);
+            const section = params.get('section');
+            const context = document.getElementById('uploadContext');
+            if (section !== 'fuel' && section !== 'delay') return;
+
+            context.textContent = section === 'fuel'
+                ? 'Adding Fuel Analysis data. Uploaded flight records are shared with Delay Code Analysis.'
+                : 'Adding Delay Code data. Uploaded flight records are shared with Fuel Analysis.';
+            context.style.display = 'block';
+        }
+
         function logout() {
             sessionStorage.removeItem('adminLoggedIn');
+            sessionStorage.removeItem('adminUsername');
+            sessionStorage.removeItem('adminLoginTime');
             window.location.href = 'login.html';
         }
 

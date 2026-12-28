@@ -188,7 +188,7 @@
         <div class="text-center">
             <i class="fas fa-user-shield login-icon"></i>
             <h2 class="fw-bold">Admin Login</h2>
-            <p class="text-muted">Enter your username and password to manage uploaded data.</p>
+            <p class="text-muted">Sign in once to edit dashboard sections and manage Fuel/Delay data.</p>
         </div>
 
         <form id="loginForm" onsubmit="handleLogin(event)" autocomplete="off">
@@ -211,21 +211,30 @@
     </div>
 
     <script>
-        const ADMIN_USER = 'FYFOTD';
-        const ADMIN_PASS = 'firefly@123';
+      const ADMIN_USER = 'FYFOFO';
+const ADMIN_PASS = 'firefly@123';
 
-        function handleLogin(event) {
-            event.preventDefault();
-            const username = document.getElementById('username').value.trim();
-            const password = document.getElementById('password').value;
-            if (username === ADMIN_USER && password === ADMIN_PASS) {
-                sessionStorage.setItem('adminLoggedIn', 'true');
-                sessionStorage.setItem('adminLoginTime', new Date().getTime());
-                window.location.href = 'admin.html';
-            } else {
-                alert('Invalid username or password');
-            }
-        }
+const ADMIN_USER2 = 'amixsy';
+const ADMIN_PASS2 = 'amirul123';
+
+function handleLogin(event) {
+    event.preventDefault();
+
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value;
+
+    if (
+        (username === ADMIN_USER && password === ADMIN_PASS) ||
+        (username === ADMIN_USER2 && password === ADMIN_PASS2)
+    ) {
+        sessionStorage.setItem('adminLoggedIn', 'true');
+        sessionStorage.setItem('adminUsername', username);
+        sessionStorage.setItem('adminLoginTime', new Date().getTime());
+        window.location.href = 'index.html';
+    } else {
+        alert('Invalid username or password');
+    }
+}
     </script>
 </body>
 </html>
