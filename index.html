@@ -29,19 +29,10 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
     <!-- Supabase SDK -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.38.0"></script>
-    <script>
-        // Supabase configuration
-        const SUPABASE_URL = 'https://mefobbecnrgleyuimsld.supabase.co';
-        const SUPABASE_KEY = 'sb_publishable_Kl-0wxh6IDu_m5HTJEutqQ_q-vXu7e7';
-        
-        // Initialize Supabase
-        const { createClient } = window.supabase;
-        const supabaseClient = createClient(SUPABASE_URL, SUPABASE_KEY);
-        
-        // Make client available globally
-        window.supabase = supabaseClient;
-    </script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-client.js"></script>
+    <script type="module" src="firebase-client.js"></script>
+    <script type="module" src="dashboard-auth.js"></script>
     <script>
         if (localStorage.getItem('dashboardTheme') === 'dark') {
             document.documentElement.dataset.theme = 'dark';
@@ -3700,14 +3691,17 @@
                         </div>
                     </div>
                     <dl class="row mb-4">
-                        <dt class="col-sm-4">Username</dt>
+                        <dt class="col-sm-4">Name</dt>
                         <dd class="col-sm-8" id="profileUsername">-</dd>
                         <dt class="col-sm-4">Access</dt>
-                        <dd class="col-sm-8">Administrator</dd>
+                        <dd class="col-sm-8" id="profileAccess">-</dd>
                         <dt class="col-sm-4">Signed in</dt>
                         <dd class="col-sm-8" id="profileLoginTime">-</dd>
                     </dl>
                     <div class="d-flex flex-wrap gap-2">
+                        <a class="btn btn-outline-primary" id="superAdminManagementLink" href="superadmin.html" style="display: none;">
+                            <i class="fas fa-users-cog me-2"></i>User Management
+                        </a>
                         <button type="button" class="btn btn-outline-secondary" onclick="showLauncher()">
                             <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
                         </button>
@@ -8973,7 +8967,7 @@
 
             device.dataUsedGb = Math.round(usedGb * 100) / 100;
             device.lastUsageUpdate = new Date().toISOString();
-            device.usageUpdatedBy = sessionStorage.getItem('adminUsername') || 'Administrator';
+            device.usageUpdatedBy = window.dashboardAuth.getUser()?.email || 'Administrator';
             await persistPhoneDashboardChanges(`${getPhoneDisplayName(device, selectedPhoneIndex)} usage updated.`);
             bootstrap.Modal.getInstance(document.getElementById('phoneUsageModal')).hide();
         }
@@ -9004,7 +8998,7 @@
             if (!confirm(`Reset data usage to 0 GB for all ${phoneDevices.length} phongles? This should be done after the 15th renewal.`)) return;
 
             const resetAt = new Date().toISOString();
-            const resetBy = sessionStorage.getItem('adminUsername') || 'Administrator';
+            const resetBy = window.dashboardAuth.getUser()?.email || 'Administrator';
             phoneDevices.forEach(device => {
                 device.dataUsedGb = 0;
                 device.lastResetDate = cycleStart;
@@ -11442,6 +11436,11 @@
 
         // Chart Revision Functions
         function addChartRow(aircraftType) {
+            if (!canEditChartLoggedIn()) {
+                promptAdminLogin('editChart');
+                return;
+            }
+
             const tableId = aircraftType + '-table-body';
             const table = document.getElementById(tableId);
             const newRow = document.createElement('tr');
@@ -11453,7 +11452,7 @@
                     <td><select class="form-select form-select-sm"><option>Domestic/International</option><option>Alternate Route</option><option>Charter</option></select></td>
                     <td><select class="form-select form-select-sm"><option>Yes</option><option>No</option></select></td>
                     <td><select class="form-select form-select-sm"><option></option><option>NOTAM</option><option>Charts</option><option>NOTAM & Charts</option></select></td>
-                    <td><button class="btn btn-sm btn-primary me-1" onclick="promptAdminLogin('edit')" style="padding: 2px 6px;"><i class="fas fa-edit"></i></button><button class="btn btn-sm btn-danger" onclick="deleteChartRow(this)" style="padding: 2px 6px;"><i class="fas fa-trash"></i></button></td>
+                    <td><button class="btn btn-sm btn-primary me-1" onclick="promptAdminLogin('editChart')" style="padding: 2px 6px;"><i class="fas fa-edit"></i></button><button class="btn btn-sm btn-danger" onclick="deleteChartRow(this)" style="padding: 2px 6px;"><i class="fas fa-trash"></i></button></td>
                 `;
             } else if (aircraftType === 'b737') {
                 newRow.innerHTML = `
@@ -11461,7 +11460,7 @@
                     <td><select class="form-select form-select-sm"><option>Domestic/International</option><option>Alternate Route</option><option>Charter</option></select></td>
                     <td><select class="form-select form-select-sm"><option>Yes</option><option>No</option></select></td>
                     <td><select class="form-select form-select-sm"><option></option><option>Minima</option><option>Charts</option><option>Minima & Charts</option></select></td>
-                    <td><button class="btn btn-sm btn-primary me-1" onclick="promptAdminLogin('edit')" style="padding: 2px 6px;"><i class="fas fa-edit"></i></button><button class="btn btn-sm btn-danger" onclick="deleteChartRow(this)" style="padding: 2px 6px;"><i class="fas fa-trash"></i></button></td>
+                    <td><button class="btn btn-sm btn-primary me-1" onclick="promptAdminLogin('editChart')" style="padding: 2px 6px;"><i class="fas fa-edit"></i></button><button class="btn btn-sm btn-danger" onclick="deleteChartRow(this)" style="padding: 2px 6px;"><i class="fas fa-trash"></i></button></td>
                 `;
             }
             
@@ -11471,6 +11470,10 @@
         }
 
         function deleteChartRow(button) {
+            if (!canEditChartLoggedIn()) {
+                promptAdminLogin('editChart');
+                return;
+            }
             if (confirm('Are you sure you want to remove this entry?')) {
                 button.closest('tr').remove();
                 showNotification('Row removed successfully', 'success');
@@ -11479,25 +11482,33 @@
         }
 
         function isAdminLoggedIn() {
-            return sessionStorage.getItem('adminLoggedIn') === 'true';
+            return window.dashboardAuth && window.dashboardAuth.isAdmin();
+        }
+
+        function canEditChartLoggedIn() {
+            return window.dashboardAuth && window.dashboardAuth.canEditChart();
         }
 
         function updateAdminNavigation() {
             const adminLink = document.getElementById('sidebarAdminLink');
             if (!adminLink) return;
 
-            const isLoggedIn = isAdminLoggedIn();
-            const username = sessionStorage.getItem('adminUsername') || 'Admin';
+            const isLoggedIn = window.dashboardAuth && window.dashboardAuth.hasAppAccess();
+            const user = window.dashboardAuth.getUser();
+            const accountLabel = window.dashboardAuth.isSuperAdmin()
+                ? 'Wan Amirul Asyraf'
+                : user?.displayName?.trim() || 'Account';
             adminLink.href = isLoggedIn ? 'javascript:void(0);' : 'login.html';
             adminLink.onclick = isLoggedIn ? showUserProfile : null;
-            adminLink.querySelector('.sidebar-label').textContent = isLoggedIn ? username : 'Admin Login';
+            adminLink.querySelector('.sidebar-label').textContent = isLoggedIn ? accountLabel : 'Admin Login';
             adminLink.querySelector('.sidebar-admin-icon i').className = isLoggedIn ? 'fas fa-user' : 'fas fa-user-shield';
-            adminLink.setAttribute('aria-label', isLoggedIn ? `Open profile for ${username}` : 'Admin Login');
+            adminLink.setAttribute('aria-label', isLoggedIn ? `Open profile for ${accountLabel}` : 'Admin Login');
         }
         document.addEventListener('DOMContentLoaded', updateAdminNavigation);
+        document.addEventListener('dashboard-auth-change', updateAdminNavigation);
 
         function showUserProfile() {
-            if (!isAdminLoggedIn()) {
+            if (!window.dashboardAuth || !window.dashboardAuth.hasAppAccess()) {
                 window.location.href = 'login.html';
                 return;
             }
@@ -11511,16 +11522,25 @@
             document.getElementById('pageSubtitle').textContent = 'View your account details';
             document.getElementById('pageSubtitle').style.display = 'block';
 
-            const username = sessionStorage.getItem('adminUsername') || 'Admin';
-            const loginTime = Number(sessionStorage.getItem('adminLoginTime'));
-            document.getElementById('profileUsername').textContent = username;
+            const user = window.dashboardAuth.getUser();
+            const loginTime = user && user.metadata && user.metadata.lastSignInTime
+                ? Date.parse(user.metadata.lastSignInTime)
+                : NaN;
+            document.getElementById('profileUsername').textContent = window.dashboardAuth.isSuperAdmin()
+                ? 'Wan Amirul Asyraf'
+                : user?.displayName?.trim() || 'Account';
+            document.getElementById('profileAccess').textContent = window.dashboardAuth.isSuperAdmin()
+                ? 'Super Admin'
+                : window.dashboardAuth.isAdmin() ? 'Administrator' : 'Chart Revision Editor';
             document.getElementById('profileLoginTime').textContent = Number.isFinite(loginTime) && loginTime > 0
                 ? new Date(loginTime).toLocaleString()
                 : 'Current session';
+            document.getElementById('superAdminManagementLink').style.display =
+                window.dashboardAuth.isSuperAdmin() ? 'inline-flex' : 'none';
         }
 
         async function performPendingAdminAction(action) {
-            if (action === 'edit') {
+            if (action === 'editChart') {
                 enterEditMode();
             } else if (action && action.indexOf('phone') === 0) {
                 setTimeout(() => performPhoneAdminAction(action), 150);
@@ -11537,7 +11557,10 @@
 
         function promptAdminLogin(action) {
             window.pendingAction = action;
-            if (isAdminLoggedIn()) {
+            const hasRequiredAccess = action === 'editChart'
+                ? canEditChartLoggedIn()
+                : isAdminLoggedIn();
+            if (hasRequiredAccess) {
                 void performPendingAdminAction(action);
                 return;
             }
@@ -11547,38 +11570,37 @@
         }
 
         async function verifyAdminLogin() {
-            const username = document.getElementById('adminUsername').value.trim();
-            const password = document.getElementById('adminPassword').value.trim();
-            
-            // Simple admin verification (you can replace with actual backend verification)
-            // Hardcoded credentials for demo purposes
-            const adminUsername = 'FYFOFO';
-            const adminPassword = 'firefly@123';
-            
-            if (username === adminUsername && password === adminPassword) {
-                sessionStorage.setItem('adminLoggedIn', 'true');
-                sessionStorage.setItem('adminUsername', username);
-                sessionStorage.setItem('adminLoginTime', new Date().getTime());
+            const email = document.getElementById('adminEmail').value.trim();
+            const password = document.getElementById('adminPassword').value;
+
+            try {
+                await window.dashboardAuth.signIn(email, password);
+                const hasRequiredAccess = window.pendingAction === 'editChart'
+                    ? canEditChartLoggedIn()
+                    : isAdminLoggedIn();
+                if (!hasRequiredAccess) {
+                    await window.dashboardAuth.signOut();
+                    throw new Error('This account does not have access to the requested editing feature.');
+                }
                 updateAdminNavigation();
 
-                // Hide modal
                 const modal = bootstrap.Modal.getInstance(document.getElementById('adminLoginModal'));
                 modal.hide();
-                
-                // Clear inputs
-                document.getElementById('adminUsername').value = '';
+                document.getElementById('adminEmail').value = '';
                 document.getElementById('adminPassword').value = '';
-                
-                // Show success notification
-                showNotification('Admin login successful!', 'success');
-                
+                showNotification('Signed in successfully.', 'success');
                 await performPendingAdminAction(window.pendingAction);
-            } else {
-                showNotification('Invalid username or password', 'danger');
+            } catch (error) {
+                console.error('Admin sign-in failed:', error);
+                showNotification(error.message || 'Sign-in failed. Check your email, password, and assigned app role.', 'danger');
             }
         }
 
         function enterEditMode() {
+            if (!canEditChartLoggedIn()) {
+                showNotification('Chart Revision editing access is required.', 'danger');
+                return;
+            }
             // Enable editing on all chart rows
             const rows = document.querySelectorAll('.chart-row');
             rows.forEach(row => {
@@ -11617,6 +11639,9 @@
 
         async function saveChartRevision() {
             try {
+                if (!canEditChartLoggedIn()) {
+                    throw new Error('Chart Revision editing access is required.');
+                }
                 const revisionDate = document.getElementById('revisionDate').value;
                 
                 // Gather all chart data
@@ -12032,11 +12057,19 @@
         }
         
         function addChartRowInline(aircraftType) {
+            if (!canEditChartLoggedIn()) {
+                showNotification('Chart Revision editing access is required.', 'danger');
+                return;
+            }
             addChartTableRow(aircraftType);
             showNotification('New row added successfully', 'success');
         }
         
         function deleteChartRowInline(button) {
+            if (!canEditChartLoggedIn()) {
+                showNotification('Chart Revision editing access is required.', 'danger');
+                return;
+            }
             if (confirm('Are you sure you want to remove this entry?')) {
                 button.closest('tr').remove();
                 showNotification('Row removed successfully', 'success');
@@ -12045,6 +12078,9 @@
         
         async function saveChartRevisionInline() {
             try {
+                if (!canEditChartLoggedIn()) {
+                    throw new Error('Chart Revision editing access is required.');
+                }
                 const revisionDate = document.getElementById('chartRevisionDateEdit').value;
                 
                 const chartData = {
@@ -12117,7 +12153,7 @@
         }
         
         function showChartLoginModal() {
-            if (isAdminLoggedIn()) {
+            if (canEditChartLoggedIn()) {
                 enableChartEditMode();
                 return;
             }
@@ -12126,42 +12162,46 @@
         }
 
         function enableChartEditMode() {
+            if (!canEditChartLoggedIn()) {
+                showNotification('Chart Revision editing access is required.', 'danger');
+                return;
+            }
             document.getElementById('chartViewModeContent').style.display = 'none';
             document.getElementById('chartEditModeContent').style.display = 'block';
             loadChartEditData();
         }
 
-        function logoutAdmin() {
-            sessionStorage.removeItem('adminLoggedIn');
-            sessionStorage.removeItem('adminUsername');
-            sessionStorage.removeItem('adminLoginTime');
-            location.reload();
+        async function logoutAdmin() {
+            try {
+                await window.dashboardAuth.signOut();
+                location.reload();
+            } catch (error) {
+                console.error('Unable to sign out:', error);
+                showNotification('Unable to sign out. Please try again.', 'danger');
+            }
         }
         
-        function verifyChartAdminLogin() {
-            const username = document.getElementById('chartAdminUsername').value.trim();
-            const password = document.getElementById('chartAdminPassword').value.trim();
-            
-            const adminUsername = 'FYFOFO';
-            const adminPassword = 'firefly@123';
-            
-            if (username === adminUsername && password === adminPassword) {
-                sessionStorage.setItem('adminLoggedIn', 'true');
-                sessionStorage.setItem('adminUsername', username);
-                sessionStorage.setItem('adminLoginTime', new Date().getTime());
+        async function verifyChartAdminLogin() {
+            const email = document.getElementById('chartAdminEmail').value.trim();
+            const password = document.getElementById('chartAdminPassword').value;
+
+            try {
+                await window.dashboardAuth.signIn(email, password);
+                if (!canEditChartLoggedIn()) {
+                    await window.dashboardAuth.signOut();
+                    throw new Error('This account does not have Chart Revision editing access.');
+                }
                 updateAdminNavigation();
 
                 const modal = bootstrap.Modal.getInstance(document.getElementById('chartAdminLoginModal'));
                 modal.hide();
-                
-                document.getElementById('chartAdminUsername').value = '';
+                document.getElementById('chartAdminEmail').value = '';
                 document.getElementById('chartAdminPassword').value = '';
-                
-                showNotification('Admin login successful!', 'success');
+                showNotification('Signed in successfully.', 'success');
                 enableChartEditMode();
-                
-            } else {
-                showNotification('Invalid username or password', 'danger');
+            } catch (error) {
+                console.error('Chart admin sign-in failed:', error);
+                showNotification('Sign-in failed. Check your email, password, and assigned app role.', 'danger');
                 document.getElementById('chartAdminPassword').value = '';
             }
         }
@@ -12514,8 +12554,8 @@
                 <div class="modal-body" style="padding: 30px;">
                     <form onsubmit="event.preventDefault(); verifyAdminLogin();">
                         <div class="mb-3">
-                            <label for="adminUsername" class="form-label fw-bold">Username</label>
-                            <input type="text" class="form-control form-control-lg" id="adminUsername" placeholder="Enter admin username" required autofocus>
+                            <label for="adminEmail" class="form-label fw-bold">Email</label>
+                            <input type="email" class="form-control form-control-lg" id="adminEmail" placeholder="Enter your email" autocomplete="username" required autofocus>
                         </div>
                         <div class="mb-4">
                             <label for="adminPassword" class="form-label fw-bold">Password</label>
@@ -12529,7 +12569,7 @@
                 <div class="modal-footer" style="background-color: #f8f9fa; border-top: 1px solid #dee2e6;">
                     <small class="text-muted w-100">
                         <i class="fas fa-info-circle me-1"></i>
-                        This is a secure admin area. Contact your administrator for credentials.
+                        Sign in with an invited Supabase account. Contact the Super Admin if you need access.
                     </small>
                 </div>
             </div>
@@ -12549,8 +12589,8 @@
                 <div class="modal-body" style="padding: 30px;">
                     <form onsubmit="event.preventDefault(); verifyChartAdminLogin();">
                         <div class="mb-3">
-                            <label for="chartAdminUsername" class="form-label fw-bold">Username</label>
-                            <input type="text" class="form-control form-control-lg" id="chartAdminUsername" placeholder="Enter username" required autofocus>
+                            <label for="chartAdminEmail" class="form-label fw-bold">Email</label>
+                            <input type="email" class="form-control form-control-lg" id="chartAdminEmail" placeholder="Enter your email" autocomplete="username" required autofocus>
                         </div>
                         <div class="mb-4">
                             <label for="chartAdminPassword" class="form-label fw-bold">Password</label>

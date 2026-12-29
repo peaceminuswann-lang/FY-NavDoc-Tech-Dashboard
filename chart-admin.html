@@ -152,6 +152,10 @@
             margin-top: 20px;
         }
     </style>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-client.js"></script>
+    <script type="module" src="firebase-client.js"></script>
+    <script type="module" src="dashboard-auth.js"></script>
 </head>
 <body>
     <!-- Login Container -->
@@ -160,19 +164,19 @@
             <h2><i class="fas fa-lock me-2"></i>Admin Login</h2>
             <form id="loginForm" onsubmit="event.preventDefault(); handleLogin();">
                 <div class="mb-3">
-                    <label for="username" class="form-label"><i class="fas fa-user me-2"></i>Username</label>
-                    <input type="text" class="form-control form-control-lg" id="username" placeholder="Enter username" required autofocus>
+                    <label for="email" class="form-label"><i class="fas fa-envelope me-2"></i>Email</label>
+                    <input type="email" class="form-control form-control-lg" id="email" placeholder="Enter your email" autocomplete="username" required autofocus>
                 </div>
                 <div class="mb-3">
                     <label for="password" class="form-label"><i class="fas fa-key me-2"></i>Password</label>
-                    <input type="password" class="form-control form-control-lg" id="password" placeholder="Enter password" required>
+                    <input type="password" class="form-control form-control-lg" id="password" placeholder="Enter password" autocomplete="current-password" required>
                 </div>
                 <button type="submit" class="btn btn-login">
                     <i class="fas fa-sign-in-alt me-2"></i>Login
                 </button>
             </form>
             <div class="alert alert-info mt-3 mb-0">
-                <small><strong>Demo Credentials:</strong><br>Username: <code>admin</code><br>Password: <code>admin123</code></small>
+                <small>Sign in with an invited Supabase account that has an Admin or Super Admin role.</small>
             </div>
         </div>
     </div>
@@ -250,35 +254,31 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
     <script>
-        const ADMIN_USERNAME = 'FYFOFO';
-        const ADMIN_PASSWORD = 'firefly@123';
-
-        function handleLogin() {
-            const username = document.getElementById('username').value;
+        async function handleLogin() {
+            const email = document.getElementById('email').value;
             const password = document.getElementById('password').value;
 
-            if (username === ADMIN_USERNAME && password === ADMIN_PASSWORD) {
-                // Login successful
-                sessionStorage.setItem('adminLoggedIn', 'true');
-                sessionStorage.setItem('adminUsername', username);
-                sessionStorage.setItem('adminLoginTime', new Date().getTime());
+            try {
+                await window.dashboardAuth.signIn(email, password);
                 showLoginSection(false);
                 loadAdminData();
-                showNotification('Login successful!', 'success');
-            } else {
-                showNotification('Invalid username or password', 'danger');
+                showNotification('Signed in successfully.', 'success');
+            } catch (error) {
+                console.error('Chart admin sign-in failed:', error);
+                showNotification('Sign-in failed. Check your email, password, and assigned app role.', 'danger');
                 document.getElementById('password').value = '';
             }
         }
 
-        function logout() {
+        async function logout() {
             if (confirm('Are you sure you want to logout?')) {
-                sessionStorage.removeItem('adminLoggedIn');
-                sessionStorage.removeItem('adminUsername');
-                sessionStorage.removeItem('adminLoginTime');
-                document.getElementById('loginForm').reset();
-                showLoginSection(true);
-                showNotification('Logged out successfully', 'info');
+                try {
+                    await window.dashboardAuth.signOut();
+                    window.location.href = 'login.html';
+                } catch (error) {
+                    console.error('Unable to sign out:', error);
+                    showNotification('Unable to sign out. Please try again.', 'danger');
+                }
             }
         }
 
@@ -450,13 +450,13 @@
         }
 
         // Check if user is logged in on page load
-        window.addEventListener('load', function() {
-            const isLoggedIn = sessionStorage.getItem('adminLoggedIn') === 'true';
-            if (isLoggedIn) {
+        window.addEventListener('load', async function() {
+            await window.dashboardAuth.ready;
+            if (window.dashboardAuth.canEditChart()) {
                 showLoginSection(false);
                 loadAdminData();
             } else {
-                showLoginSection(true);
+                window.location.href = window.dashboardAuth.loginUrl('chart-admin.html');
             }
         });
     </script>

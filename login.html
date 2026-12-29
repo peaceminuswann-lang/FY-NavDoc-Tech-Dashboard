@@ -182,59 +182,74 @@
             }
         }
     </style>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-client.js"></script>
+    <script type="module" src="firebase-client.js"></script>
+    <script type="module" src="dashboard-auth.js"></script>
 </head>
 <body>
     <div class="login-card">
         <div class="text-center">
             <i class="fas fa-user-shield login-icon"></i>
             <h2 class="fw-bold">Admin Login</h2>
-            <p class="text-muted">Sign in once to edit dashboard sections and manage Fuel/Delay data.</p>
+            <p class="text-muted">Sign in with your authorized Firebase account. If your email isn’t verified, we’ll send a verification link.</p>
         </div>
 
-        <form id="loginForm" onsubmit="handleLogin(event)" autocomplete="off">
+        <form id="loginForm" onsubmit="handleLogin(event)" autocomplete="on">
             <div class="mb-3">
-                <label for="username" class="form-label">Username</label>
-                <input type="text" id="username" class="form-control" placeholder="Enter your username" autocomplete="off" required>
+                <label for="email" class="form-label">Email</label>
+                <input type="email" id="email" class="form-control" placeholder="Enter your email" autocomplete="username" required>
             </div>
             <div class="mb-3">
                 <label for="password" class="form-label">Password</label>
-                <input type="password" id="password" class="form-control" placeholder="Enter your password" autocomplete="off" required>
+                <input type="password" id="password" class="form-control" placeholder="Enter your password" autocomplete="current-password" required>
             </div>
-            <button type="submit" class="btn btn-login">
+            <div id="loginMessage" class="alert alert-danger d-none" role="alert"></div>
+            <button type="submit" class="btn btn-login" id="loginButton">
                 <i class="fas fa-right-to-bracket me-2"></i>Login
             </button>
         </form>
 
+        <p class="text-muted text-center small mt-3 mb-0">New account? <a href="register.html">Create one</a>. Registration alone does not grant editing access; a Super Admin must approve it.</p>
         <div class="login-footer">
             <a href="index.html"><i class="fas fa-arrow-left me-2"></i>Back to Dashboard</a>
         </div>
     </div>
 
     <script>
-      const ADMIN_USER = 'FYFOFO';
-const ADMIN_PASS = 'firefly@123';
+        function getSafeNextPath() {
+            const allowedPaths = new Set([
+                'index.html',
+                'chart-admin.html',
+                'superadmin.html',
+                'admin.html?section=fuel',
+                'admin.html?section=delay'
+            ]);
+            const requestedPath = new URLSearchParams(window.location.search).get('next');
+            return allowedPaths.has(requestedPath) ? requestedPath : 'index.html';
+        }
 
-const ADMIN_USER2 = 'amixsy';
-const ADMIN_PASS2 = 'amirul123';
+        async function handleLogin(event) {
+            event.preventDefault();
+            const button = document.getElementById('loginButton');
+            const message = document.getElementById('loginMessage');
+            button.disabled = true;
+            message.classList.add('d-none');
 
-function handleLogin(event) {
-    event.preventDefault();
-
-    const username = document.getElementById('username').value.trim();
-    const password = document.getElementById('password').value;
-
-    if (
-        (username === ADMIN_USER && password === ADMIN_PASS) ||
-        (username === ADMIN_USER2 && password === ADMIN_PASS2)
-    ) {
-        sessionStorage.setItem('adminLoggedIn', 'true');
-        sessionStorage.setItem('adminUsername', username);
-        sessionStorage.setItem('adminLoginTime', new Date().getTime());
-        window.location.href = 'index.html';
-    } else {
-        alert('Invalid username or password');
-    }
-}
+            try {
+                await window.dashboardAuth.signIn(
+                    document.getElementById('email').value,
+                    document.getElementById('password').value
+                );
+                window.location.assign(getSafeNextPath());
+            } catch (error) {
+                console.error('Login failed:', error);
+                message.textContent = error.message || 'Unable to sign in.';
+                message.classList.remove('d-none');
+            } finally {
+                button.disabled = false;
+            }
+        }
     </script>
 </body>
 </html>

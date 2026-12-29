@@ -20,55 +20,27 @@ A web application for analyzing flight fuel data for Firefly Airlines.
 4. Set source to "Deploy from a branch" and select main branch
 5. The site will be live at https://yourusername.github.io/repository-name/
 
-## Firebase Setup
+## Cloud storage
 
-This app uses Firebase Firestore for cloud data storage to share data across devices.
-
-1. Go to [Firebase Console](https://console.firebase.google.com/)
-2. Create a new project
-3. Enable Firestore Database
-4. Go to Project Settings > General > Your apps > Add web app
-5. Copy the Firebase config and replace the placeholder in `index.html` and `admin.html`
-
-### Firebase Config
-
-Replace the `firebaseConfig` object in both `index.html` and `admin.html` with your actual config:
-
-```javascript
-const firebaseConfig = {
-    apiKey: "your-actual-api-key",
-    authDomain: "your-project.firebaseapp.com",
-    projectId: "your-project-id",
-    storageBucket: "your-project.appspot.com",
-    messagingSenderId: "123456789",
-    appId: "your-app-id"
-};
-```
-
-### Firestore Security Rules
-
-Set up Firestore rules to allow read/write access (for demo purposes):
-
-```
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if true;
-    }
-  }
-}
-```
-
-**Note: This allows public access. For production, implement proper authentication.**
+Shared dashboard data is stored in Supabase, and dashboard accounts sign in with Firebase Authentication. The Firebase web configuration is in [`firebase-client.js`](./firebase-client.js); the Supabase URL and publishable key are in [`supabase-client.js`](./supabase-client.js).
 
 ## Usage
 
 - Visit the main page to view data
-- Click "Admin Login" in the dashboard sidebar to sign in. After login, the sidebar shows your username and opens a simple profile page with your sign-in time and a logout button. The current login still accepts only the configured admin account; adding separate accounts requires backend authentication. The Fuel and Delay Analysis pages have separate add-data buttons that open the shared uploader.
-- Fuel and Delay records are uploaded together as flight data and used by both analyses. The current shared login does not identify individual users or provide a reliable change history; individual accounts and audit logging require backend authentication and a persistent audit log.
-- Username: FYFOFO
-- Password: firefly@123
+- The main page is public. Click "Admin Login" to sign in or create a Firebase account. Super Admins manage pre-approved staff through **User Management**. Administrators retain full editing access; Staff can be granted Chart Revision editing. New staff still register and verify their Firebase account themselves.
+- Fuel and Delay records are uploaded together as flight data and used by both analyses. Firebase Auth identifies the signed-in account; Supabase validates Firebase ID tokens and enforces write access with row-level security. The app does not yet provide a comprehensive audit log for every edit.
+
+## Firebase Auth and Supabase setup
+
+1. In Firebase Authentication, enable the **Email/Password** provider. People can create accounts from the **Create one** link on the Admin Login page; registration requires a name, saves it to the Firebase account profile, and sends a verification email. Only verified email addresses can sign in.
+2. In Supabase **Authentication → Third-Party Auth**, configure Firebase with project ID `fireflyfuelanalysis-29d40`. Supabase must trust this Firebase project to validate the ID tokens sent by the app.
+3. Run [`supabase/migrations/202612280001_firebase_token_roles.sql`](./supabase/migrations/202612280001_firebase_token_roles.sql) in the Supabase SQL Editor. It creates Firebase-UID role mappings and guarded write policies while keeping dashboard reads public. Firebase tokens without a Supabase role are treated as `anon`; the migration allows only verified, correctly issued Firebase tokens through its role-checked policies and functions.
+4. Run [`supabase/bootstrap_superadmin.sql`](./supabase/bootstrap_superadmin.sql) to preassign `amirulasyraf.roslee@fireflyz.com.my` as the first Super Admin. The first verified sign-in links the Firebase UID to that role.
+5. Run [`supabase/migrations/202612280002_user_access_management.sql`](./supabase/migrations/202612280002_user_access_management.sql) after the base migration. If the base migration and bootstrap have already been run, run only this new migration. If you rerun the base migration later, rerun this one last because the base migration recreates its policies. It adds staff details, active status, last-login tracking, and a guarded Chart Revision permission while preserving full access for existing Administrators.
+6. Sign in with the bootstrap email and open **User Management** from the dashboard profile. Pre-approve staff by email; this does not create a Firebase account or send an invite, so staff must register with that email and verify it. Administrators retain full editing access. Staff can be given Chart Revision editing. Deactivation removes editing access while the public dashboard remains viewable; email addresses cannot be changed from this page.
+7. Serve local development over `http://localhost`. The Firebase modules may be blocked if the HTML files are opened directly with `file://`.
+
+Firebase Auth and Supabase third-party-token settings must be configured in their respective dashboards before sign-in and protected writes can work. Never put a Supabase service-role key in the browser. The app uses only the project’s publishable key; role changes run through permission-checked database functions.
 
 ## Gmail Email Reminders
 
@@ -78,7 +50,7 @@ Navigation database and payment reminders are configured separately below, but u
 
 1. Sign in to [script.google.com](https://script.google.com/) using the Gmail account you want the email to come **from**, then create a project.
 2. Replace the default code with the contents of [database-shipout-reminder.gs](./database-shipout-reminder.gs).
-3. In `REMINDER_CONFIG`, set `recipient` to the shared email address that should receive reminders and `supabasePublishableKey` to the publishable/anon key configured near the top of `index.html`. Never use a service-role key.
+3. In `REMINDER_CONFIG`, set `recipient` to the shared email address that should receive reminders and `supabasePublishableKey` to the publishable key configured in [`supabase-client.js`](./supabase-client.js). Never use a service-role key.
 4. In **Project Settings**, set the time zone to `Asia/Kuala_Lumpur`.
 5. In the Supabase project, confirm the `app_storage` table permits read access to the publishable/anon role.
 
@@ -119,6 +91,7 @@ The app is fully responsive and works on:
 - Bootstrap 5
 - DataTables
 - Chart.js
-- Firebase Firestore
+- Firebase Authentication
+- Supabase Postgres and row-level security
 - SheetJS for Excel parsing</content>
 <parameter name="filePath">c:\Users\2360692\Desktop\Fuel Analysis\README.md

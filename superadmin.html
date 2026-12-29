@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>User Management</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-client.js"></script>
+    <script type="module" src="firebase-client.js"></script>
+    <script type="module" src="dashboard-auth.js"></script>
+    <style>
+        :root {
+            --page-bg: #f6f8fb;
+            --ink: #14243a;
+            --muted: #63748b;
+            --line: #dce4ef;
+            --orange: #c9470b;
+            --orange-light: #fff8f3;
+        }
+        body {
+            background: var(--page-bg);
+            color: var(--ink);
+            font-family: "Segoe UI", Arial, sans-serif;
+        }
+        .page-shell {
+            max-width: 1480px;
+            margin: 0 auto;
+            padding: 42px 28px;
+        }
+        .page-title {
+            font-size: clamp(1.55rem, 3vw, 2rem);
+            font-weight: 750;
+            letter-spacing: -0.025em;
+        }
+        .page-subtitle, .account-email, .table-note {
+            color: var(--muted);
+        }
+        .btn-create {
+            background: var(--orange);
+            border: 1px solid var(--orange);
+            color: #fff;
+            font-weight: 650;
+            padding: 10px 18px;
+            border-radius: 9px;
+        }
+        .btn-create:hover {
+            background: #a93608;
+            border-color: #a93608;
+            color: #fff;
+        }
+        .management-card {
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            box-shadow: 0 3px 12px rgba(21, 39, 64, 0.035);
+            overflow: hidden;
+        }
+        .toolbar {
+            padding: 18px 20px;
+            border-bottom: 1px solid var(--line);
+        }
+        .search-wrap {
+            max-width: 360px;
+        }
+        .search-wrap .form-control {
+            border-left: 0;
+        }
+        .search-wrap .input-group-text {
+            background: #fff;
+            color: #708098;
+        }
+        .table {
+            margin: 0;
+            min-width: 810px;
+        }
+        .table thead th {
+            background: #f8fafc;
+            color: #44566f;
+            font-size: 0.76rem;
+            font-weight: 700;
+            letter-spacing: 0.055em;
+            padding: 14px 16px;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+        .table tbody td {
+            border-color: #edf1f6;
+            padding: 15px 16px;
+            vertical-align: middle;
+        }
+        .account-name {
+            color: var(--ink);
+            font-weight: 650;
+        }
+        .account-email {
+            font-size: 0.88rem;
+            overflow-wrap: anywhere;
+        }
+        .role-pill, .status-pill, .permission-pill {
+            align-items: center;
+            border-radius: 999px;
+            display: inline-flex;
+            font-size: 0.73rem;
+            font-weight: 700;
+            gap: 6px;
+            line-height: 1;
+            padding: 6px 10px;
+            white-space: nowrap;
+        }
+        .role-pill {
+            background: #14243a;
+            color: #fff;
+        }
+        .status-pill.active {
+            background: #edfff7;
+            border: 1px solid #a4efcc;
+            color: #087443;
+        }
+        .status-pill.inactive {
+            background: #f1f4f8;
+            border: 1px solid #dce4ef;
+            color: #65758b;
+        }
+        .permission-pill {
+            background: var(--orange-light);
+            border: 1px solid #f4cfb9;
+            color: #99400f;
+            font-size: 0.7rem;
+            margin-top: 6px;
+        }
+        .btn-edit {
+            background: #fff;
+            border: 1px solid #cbd6e4;
+            border-radius: 8px;
+            color: #243750;
+            padding: 6px 12px;
+        }
+        .btn-edit:hover {
+            background: #f5f8fc;
+            border-color: #91a4bc;
+        }
+        .modal-content {
+            border: 1px solid #dce4ef;
+            border-radius: 16px;
+            box-shadow: 0 24px 70px rgba(15, 29, 49, 0.22);
+        }
+        .modal-header, .modal-footer {
+            border-color: #edf1f6;
+            padding: 18px 22px;
+        }
+        .modal-body {
+            padding: 20px 22px;
+        }
+        .form-label {
+            color: #3d4e66;
+            font-size: 0.88rem;
+            font-weight: 650;
+        }
+        .form-control, .form-select {
+            border-color: #cbd6e4;
+            border-radius: 8px;
+            min-height: 42px;
+        }
+        .form-control:focus, .form-select:focus {
+            border-color: #d47643;
+            box-shadow: 0 0 0 0.2rem rgba(201, 71, 11, 0.12);
+        }
+        .permission-choice {
+            background: #fffaf6;
+            border: 1px solid #f2d2bf;
+            border-radius: 9px;
+            padding: 12px;
+        }
+        .permission-choice .form-check {
+            margin: 0;
+        }
+        .permission-help {
+            color: var(--muted);
+            font-size: 0.82rem;
+        }
+        @media (max-width: 640px) {
+            .page-shell { padding: 26px 14px; }
+            .toolbar { align-items: stretch !important; flex-direction: column; }
+            .search-wrap { max-width: none; }
+            .page-actions { width: 100%; }
+            .page-actions .btn { flex: 1; }
+        }
+    </style>
+</head>
+<body>
+    <main class="page-shell">
+        <header class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+            <div>
+                <h1 class="page-title mb-1">User Management</h1>
+                <p class="page-subtitle mb-0">Pre-approve staff access, manage departments, and control Chart Revision editing.</p>
+            </div>
+            <div class="page-actions d-flex flex-wrap gap-2">
+                <a class="btn btn-outline-secondary" href="index.html"><i class="fas fa-arrow-left me-2" aria-hidden="true"></i>Dashboard</a>
+                <button class="btn btn-create" id="createUserButton" type="button" onclick="openCreateUser()">
+                    <i class="fas fa-user-plus me-2" aria-hidden="true"></i>Add Staff
+                </button>
+            </div>
+        </header>
+
+        <div id="pageMessage" class="alert d-none" role="alert"></div>
+
+        <section class="management-card" aria-label="Staff accounts">
+            <div class="toolbar d-flex justify-content-between align-items-center gap-3">
+                <div>
+                    <h2 class="h5 fw-bold mb-1">Staff accounts</h2>
+                    <p class="table-note small mb-0">Staff finish setup through Firebase registration and email verification.</p>
+                </div>
+                <div class="d-flex gap-2 align-items-center">
+                    <div class="input-group search-wrap">
+                        <span class="input-group-text"><i class="fas fa-search" aria-hidden="true"></i></span>
+                        <input type="search" id="userSearch" class="form-control" placeholder="Search name, email, department" aria-label="Search staff">
+                    </div>
+                    <button class="btn btn-outline-secondary" type="button" onclick="loadUsers()" aria-label="Refresh staff list">
+                        <i class="fas fa-rotate" aria-hidden="true"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead>
+                        <tr>
+                            <th scope="col">Staff member</th>
+                            <th scope="col">Role</th>
+                            <th scope="col">Department</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Last login</th>
+                            <th scope="col">Manage</th>
+                        </tr>
+                    </thead>
+                    <tbody id="userTableBody">
+                        <tr><td colspan="6" class="text-muted p-4">Loading accounts...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <div class="modal fade" id="userAccessModal" tabindex="-1" aria-labelledby="userAccessModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content">
+                <form id="userAccessForm">
+                    <div class="modal-header">
+                        <div>
+                            <h2 class="modal-title h5 fw-bold" id="userAccessModalTitle">Pre-approve Staff Account</h2>
+                            <p class="small text-muted mb-0" id="userAccessModalSubtitle">Pre-approve an email; the staff member completes Firebase registration.</p>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label" for="userName">Full name <span class="text-danger">*</span></label>
+                                <input class="form-control" id="userName" type="text" maxlength="100" autocomplete="name" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="userEmail">Email address <span class="text-danger">*</span></label>
+                                <input class="form-control" id="userEmail" type="email" maxlength="254" autocomplete="email" required>
+                                <div class="form-text" id="userEmailHelp">This email will be used for Firebase registration.</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="userRole">Role <span class="text-danger">*</span></label>
+                                <select class="form-select" id="userRole" required>
+                                    <option value="none">Staff</option>
+                                    <option value="admin">Administrator</option>
+                                </select>
+                                <div class="form-text">Administrators retain the current full editing access.</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="userDepartment">Department</label>
+                                <input class="form-control" id="userDepartment" type="text" maxlength="100" placeholder="e.g. Flight Operations">
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" id="userActive" type="checkbox" role="switch" checked>
+                                    <label class="form-check-label fw-semibold" for="userActive">Account active</label>
+                                    <div class="form-text">Inactive accounts cannot sign in for editing. The public dashboard remains viewable.</div>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="permission-choice">
+                                    <div class="form-check">
+                                        <input class="form-check-input" id="userCanEditChart" type="checkbox">
+                                        <label class="form-check-label fw-semibold" for="userCanEditChart">Edit Chart Revision</label>
+                                    </div>
+                                    <div class="permission-help mt-2" id="chartPermissionHelp">Grant staff access to edit and save Chart Revision data. Other staff remain view-only.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-create" id="saveUserButton">
+                            <i class="fas fa-check me-2" aria-hidden="true"></i>Save changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const pageMessage = document.getElementById('pageMessage');
+        const userModalElement = document.getElementById('userAccessModal');
+        const userModal = new bootstrap.Modal(userModalElement);
+        const userRecords = [];
+
+        function showMessage(message, kind) {
+            pageMessage.textContent = message;
+            pageMessage.className = `alert alert-${kind}`;
+        }
+
+        function formatLastLogin(value) {
+            if (!value) return '-';
+            const date = new Date(value);
+            return Number.isNaN(date.getTime()) ? '-' : date.toLocaleString();
+        }
+
+        function addCell(row, className, text) {
+            const cell = document.createElement('td');
+            if (className) cell.className = className;
+            cell.textContent = text;
+            row.appendChild(cell);
+            return cell;
+        }
+
+        function renderUsers() {
+            const body = document.getElementById('userTableBody');
+            const query = document.getElementById('userSearch').value.trim().toLowerCase();
+            const filtered = userRecords.filter(account =>
+                [account.display_name, account.email, account.department]
+                    .some(value => String(value || '').toLowerCase().includes(query))
+            );
+            body.replaceChildren();
+
+            for (const account of filtered) {
+                const row = document.createElement('tr');
+                const memberCell = document.createElement('td');
+                const memberName = document.createElement('div');
+                const memberEmail = document.createElement('div');
+                const memberState = document.createElement('div');
+                memberName.className = 'account-name';
+                memberName.textContent = account.app_role === 'super_admin'
+                    ? 'Wan Amirul Asyraf'
+                    : account.display_name || '(Name not set)';
+                memberEmail.className = 'account-email';
+                memberEmail.textContent = account.email || '(no email)';
+                memberState.className = 'account-email';
+                memberState.textContent = account.firebase_uid ? '' : 'Pending Firebase registration';
+                memberCell.append(memberName, memberEmail);
+                if (memberState.textContent) memberCell.appendChild(memberState);
+                row.appendChild(memberCell);
+
+                const roleCell = document.createElement('td');
+                const rolePill = document.createElement('span');
+                rolePill.className = 'role-pill';
+                rolePill.textContent = account.app_role === 'super_admin'
+                    ? 'SUPER ADMIN'
+                    : account.app_role === 'admin' ? 'ADMINISTRATOR' : 'STAFF';
+                roleCell.appendChild(rolePill);
+                if (account.app_role === 'none') {
+                    const permission = document.createElement('div');
+                    permission.className = 'permission-pill';
+                    permission.textContent = account.can_edit_chart ? 'Chart Revision' : 'View only';
+                    roleCell.appendChild(permission);
+                }
+                row.appendChild(roleCell);
+
+                addCell(row, '', account.department || '-');
+
+                const statusCell = document.createElement('td');
+                const statusPill = document.createElement('span');
+                statusPill.className = `status-pill ${account.is_active ? 'active' : 'inactive'}`;
+                statusPill.textContent = account.is_active ? 'ACTIVE' : 'INACTIVE';
+                statusCell.appendChild(statusPill);
+                row.appendChild(statusCell);
+
+                addCell(row, '', formatLastLogin(account.last_login));
+
+                const actionCell = document.createElement('td');
+                if (account.app_role === 'super_admin') {
+                    actionCell.textContent = 'Protected';
+                    actionCell.className = 'text-muted small';
+                } else {
+                    const editButton = document.createElement('button');
+                    editButton.type = 'button';
+                    editButton.className = 'btn btn-edit btn-sm';
+                    editButton.innerHTML = '<i class="fas fa-pen me-1" aria-hidden="true"></i>Edit';
+                    editButton.addEventListener('click', () => openEditUser(account));
+                    actionCell.appendChild(editButton);
+                }
+                row.appendChild(actionCell);
+                body.appendChild(row);
+            }
+
+            if (!filtered.length) {
+                const row = document.createElement('tr');
+                const cell = addCell(row, 'text-muted p-4', query ? 'No matching staff accounts.' : 'No staff accounts yet. Create one to pre-approve access.');
+                cell.colSpan = 6;
+                body.appendChild(row);
+            }
+        }
+
+        async function loadUsers() {
+            const body = document.getElementById('userTableBody');
+            body.innerHTML = '<tr><td colspan="6" class="text-muted p-4">Loading accounts...</td></tr>';
+            try {
+                const { data, error } = await window.supabase.rpc('list_app_user_access');
+                if (error) throw error;
+                userRecords.splice(0, userRecords.length, ...(data || []));
+                renderUsers();
+            } catch (error) {
+                console.error('Unable to load accounts:', error);
+                showMessage(error.message || 'Unable to load accounts.', 'danger');
+                body.innerHTML = '<tr><td colspan="6" class="text-danger p-4">Account list could not be loaded.</td></tr>';
+            }
+        }
+
+        function updateChartPermissionControl() {
+            const isAdministrator = document.getElementById('userRole').value === 'admin';
+            const checkbox = document.getElementById('userCanEditChart');
+            const help = document.getElementById('chartPermissionHelp');
+            checkbox.disabled = isAdministrator;
+            if (isAdministrator) {
+                checkbox.checked = true;
+                help.textContent = 'Administrators retain full editing access across all existing modules.';
+            } else {
+                help.textContent = 'Grant staff access to edit and save Chart Revision data. Other staff remain view-only.';
+            }
+        }
+
+        function openCreateUser() {
+            const form = document.getElementById('userAccessForm');
+            form.reset();
+            form.dataset.mode = 'create';
+            document.getElementById('userAccessModalTitle').textContent = 'Pre-approve Staff Account';
+            document.getElementById('userAccessModalSubtitle').textContent = 'Pre-approve an email; the staff member completes Firebase registration.';
+            document.getElementById('userEmail').readOnly = false;
+            document.getElementById('userEmailHelp').textContent = 'This email will be used for Firebase registration.';
+            document.getElementById('userActive').checked = true;
+            document.getElementById('userRole').value = 'none';
+            updateChartPermissionControl();
+            userModal.show();
+        }
+
+        function openEditUser(account) {
+            const form = document.getElementById('userAccessForm');
+            form.dataset.mode = 'edit';
+            document.getElementById('userAccessModalTitle').textContent = `Edit User - ${account.display_name || account.email}`;
+            document.getElementById('userAccessModalSubtitle').textContent = "Update this account's department, role, status, and Chart Revision access.";
+            document.getElementById('userName').value = account.display_name || '';
+            document.getElementById('userEmail').value = account.email || '';
+            document.getElementById('userEmail').readOnly = true;
+            document.getElementById('userEmailHelp').textContent = 'Email is the Firebase sign-in identity and cannot be changed here.';
+            document.getElementById('userRole').value = account.app_role === 'admin' ? 'admin' : 'none';
+            document.getElementById('userDepartment').value = account.department || '';
+            document.getElementById('userActive').checked = Boolean(account.is_active);
+            document.getElementById('userCanEditChart').checked = Boolean(account.can_edit_chart);
+            updateChartPermissionControl();
+            userModal.show();
+        }
+
+        document.getElementById('userRole').addEventListener('change', updateChartPermissionControl);
+        document.getElementById('userSearch').addEventListener('input', renderUsers);
+
+        document.getElementById('userAccessForm').addEventListener('submit', async event => {
+            event.preventDefault();
+            const button = document.getElementById('saveUserButton');
+            const role = document.getElementById('userRole').value;
+            button.disabled = true;
+            try {
+                const { error } = await window.supabase.rpc('save_app_user_access', {
+                    target_email: document.getElementById('userEmail').value.trim(),
+                    requested_display_name: document.getElementById('userName').value.trim(),
+                    requested_role: role,
+                    requested_department: document.getElementById('userDepartment').value.trim(),
+                    requested_is_active: document.getElementById('userActive').checked,
+                    requested_can_edit_chart: role === 'admin'
+                        ? false
+                        : document.getElementById('userCanEditChart').checked
+                });
+                if (error) throw error;
+                userModal.hide();
+                showMessage(
+                    document.getElementById('userAccessForm').dataset.mode === 'create'
+                        ? 'Staff access pre-approved. They can register and verify using this email.'
+                        : 'User access updated.',
+                    'success'
+                );
+                await loadUsers();
+            } catch (error) {
+                console.error('Unable to save user access:', error);
+                showMessage(error.message || 'Unable to save user access.', 'danger');
+            } finally {
+                button.disabled = false;
+            }
+        });
+
+        async function signOut() {
+            try {
+                await window.dashboardAuth.signOut();
+                window.location.href = 'login.html';
+            } catch (error) {
+                console.error('Unable to sign out:', error);
+                showMessage('Unable to sign out. Please try again.', 'danger');
+            }
+        }
+
+        window.addEventListener('load', async () => {
+            await window.dashboardAuth.ready;
+            if (!window.dashboardAuth.isSuperAdmin()) {
+                if (window.dashboardAuth.isAdmin()) {
+                    showMessage('Super Admin access is required to manage users.', 'danger');
+                    return;
+                }
+                window.location.href = window.dashboardAuth.loginUrl('superadmin.html');
+                return;
+            }
+            await loadUsers();
+        });
+    </script>
+</body>
+</html>

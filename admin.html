@@ -11,34 +11,7 @@
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-    <!-- Firebase SDK -->
-    <script type="module">
-        import { initializeApp } from 'https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js';
-        import { getFirestore, doc, getDoc, setDoc, collection, getDocs, deleteDoc } from 'https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js';
-
-        // Firebase configuration
-        const firebaseConfig = {
-            apiKey: "AIzaSyDwsKS5dyfQdYzuWxA-QiqhdBoWsc_Ysoo",
-            authDomain: "fireflyfuelanalysis.firebaseapp.com",
-            projectId: "fireflyfuelanalysis",
-            storageBucket: "fireflyfuelanalysis.firebasestorage.app",
-            messagingSenderId: "71676733667",
-            appId: "1:71676733667:web:99b441746ac568ed13bdd6",
-            measurementId: "G-NHY73QPYVX"
-        };
-
-        // Initialize Firebase
-        const app = initializeApp(firebaseConfig);
-        const db = getFirestore(app);
-
-        // Make db available globally
-        window.db = db;
-        window.collection = collection;
-        window.doc = doc;
-        window.setDoc = setDoc;
-        window.getDoc = getDoc;
-        window.getDocs = getDocs;
-    </script>
+    <script type="module" src="firebase-client.js"></script>
 
     <style>
         body {
@@ -389,36 +362,15 @@
     </div>
 
     <script>
-        const ADMIN_USERNAME = 'FYFOFO';
-        const ADMIN_PASSWORD = 'firefly@123';
-
-        window.firebaseConfigured = false;
         document.addEventListener('DOMContentLoaded', checkLogin);
 
-        function checkLogin() {
-            const isLoggedIn = sessionStorage.getItem('adminLoggedIn') === 'true';
-            console.log('Check login - adminLoggedIn:', isLoggedIn);
-            
-            if (isLoggedIn) {
-                loadUploadContext();
-                // Ensure upload form is visible
-                const uploadForm = document.getElementById('uploadForm');
-                if (uploadForm) {
-                    uploadForm.style.display = 'block';
-                    console.log('Upload form visible');
-                }
-                // Load data list after a short delay
-                setTimeout(() => {
-                    console.log('Loading data list...');
-                    updateDataList();
-                }, 500);
-            } else {
-                console.log('Not logged in, redirecting to login page');
-                // Give a small delay to show the page briefly
-                setTimeout(() => {
-                    window.location.href = 'login.html';
-                }, 100);
-            }
+        async function checkLogin() {
+            if (!await window.dashboardAuth.requireAdmin()) return;
+
+            loadUploadContext();
+            const uploadForm = document.getElementById('uploadForm');
+            if (uploadForm) uploadForm.style.display = 'block';
+            setTimeout(updateDataList, 500);
         }
 
         function loadUploadContext() {
@@ -433,11 +385,14 @@
             context.style.display = 'block';
         }
 
-        function logout() {
-            sessionStorage.removeItem('adminLoggedIn');
-            sessionStorage.removeItem('adminUsername');
-            sessionStorage.removeItem('adminLoginTime');
-            window.location.href = 'login.html';
+        async function logout() {
+            try {
+                await window.dashboardAuth.signOut();
+                window.location.href = 'login.html';
+            } catch (error) {
+                console.error('Unable to sign out:', error);
+                alert('Unable to sign out. Please try again.');
+            }
         }
 
         function parseCSV(csv) {
@@ -728,19 +683,9 @@
     </script>
 
     <!-- Supabase SDK -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.38.0"></script>
-    <script>
-        // Supabase configuration
-        const SUPABASE_URL = 'https://mefobbecnrgleyuimsld.supabase.co';
-        const SUPABASE_KEY = 'sb_publishable_Kl-0wxh6IDu_m5HTJEutqQ_q-vXu7e7';
-        
-        // Initialize Supabase
-        const { createClient } = window.supabase;
-        const supabaseClient = createClient(SUPABASE_URL, SUPABASE_KEY);
-        
-        // Make client available globally
-        window.supabase = supabaseClient;
-    </script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-client.js"></script>
+    <script type="module" src="dashboard-auth.js"></script>
 
     <!-- SheetJS for XLSX parsing -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
