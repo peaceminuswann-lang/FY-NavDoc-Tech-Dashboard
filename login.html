@@ -212,21 +212,21 @@
 
         <p class="text-muted text-center small mt-3 mb-0">New account? <a href="register.html">Create one</a>. Registration alone does not grant editing access; a Super Admin must approve it.</p>
         <div class="login-footer">
-            <a href="index.html"><i class="fas fa-arrow-left me-2"></i>Back to Dashboard</a>
+            <a href="landing.html"><i class="fas fa-arrow-left me-2"></i>Back to Landing Page</a>
         </div>
     </div>
 
     <script>
         function getSafeNextPath() {
             const allowedPaths = new Set([
-                'index.html',
+                'dashboard.html',
                 'chart-admin.html',
                 'superadmin.html',
                 'admin.html?section=fuel',
                 'admin.html?section=delay'
             ]);
             const requestedPath = new URLSearchParams(window.location.search).get('next');
-            return allowedPaths.has(requestedPath) ? requestedPath : 'index.html';
+            return allowedPaths.has(requestedPath) ? requestedPath : 'dashboard.html';
         }
 
         async function handleLogin(event) {

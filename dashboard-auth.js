@@ -176,7 +176,7 @@
     }
 
     function loginUrl(next) {
-        const returnTo = next || 'index.html';
+        const returnTo = next || 'dashboard.html';
         return `login.html?next=${encodeURIComponent(returnTo)}`;
     }
 

@@ -26,7 +26,7 @@ Shared dashboard data is stored in Supabase, and dashboard accounts sign in with
 
 ## Usage
 
-- Visit the main page to view data
+- Open [`index.html`](./index.html) for the entry page, then select **Open dashboard** to view [`dashboard.html`](./dashboard.html).
 - The main page is public. Click "Admin Login" to sign in or create a Firebase account. Super Admins manage pre-approved staff through **User Management**. Administrators retain full editing access; Staff can be granted Chart Revision editing. New staff still register and verify their Firebase account themselves.
 - Fuel and Delay records are uploaded together as flight data and used by both analyses. Firebase Auth identifies the signed-in account; Supabase validates Firebase ID tokens and enforces write access with row-level security. The app does not yet provide a comprehensive audit log for every edit.
 
